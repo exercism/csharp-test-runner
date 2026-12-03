@@ -25,5 +25,5 @@ internal static class Rewriter
             node.NameEquals?.Name.Identifier.Text == "Skip" ? null : base.VisitAttributeArgument(node);
     }
 
-    internal static string RewriteProjectFileText(string projectFileText) => projectFileText.Replace("net9.0", "net10.0");
+    internal static string RewriteProjectFileText(string projectFileText) => projectFileText.Replace("net9.0", "net11.0").Replace("net10.0", "net11.0");
 }

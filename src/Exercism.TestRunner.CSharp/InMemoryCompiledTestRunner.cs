@@ -42,7 +42,7 @@ internal sealed partial class InMemoryCompiledTestRunner(Options options, Syntax
     private const string Token = "ExercismShape";
     private const string OutputSubdirectory = "publish";
 
-    private const string IntermediateSubdirectory = "obj/release/net10.0";
+    private const string IntermediateSubdirectory = "obj/release/net11.0";
 
     /// <summary>
     /// Files that could change how MSBuild builds the project. If the solution folder has any of them,
