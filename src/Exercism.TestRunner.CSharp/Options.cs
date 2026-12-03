@@ -21,9 +21,9 @@ internal sealed class Options
 
     public string BuildLogFilePath => Path.Combine(InputDirectory, "msbuild.log");
 
-    public string AssemblyFilePath => Path.Combine(InputDirectory, "bin", "release", "net10.0", $"{Exercise}.dll");
+    public string AssemblyFilePath => Path.Combine(InputDirectory, "bin", "release", "net11.0", $"{Exercise}.dll");
 
-    public string TestResultsFilePath => Path.Combine(InputDirectory, "bin", "release", "net10.0", "tests.xml");
+    public string TestResultsFilePath => Path.Combine(InputDirectory, "bin", "release", "net11.0", "tests.xml");
 
     public string ResultsJsonFilePath => Path.GetFullPath(Path.Combine(OutputDirectory, "results.json"));
 
