@@ -10,7 +10,7 @@
 // A shape is a distinct xUnit v3 project file, ignoring the project name and the settings that do not
 // affect compiling. This program reads every exercise's .csproj in every commit since the track switched
 // to xUnit v3, groups them by shape, and writes one representative project file per shape to
-// <out_dir>/<n>/ExercismShape.csproj, with net9.0 replaced by net10.0 as the runner does. The Dockerfile
+// <out_dir>/<n>/ExercismShape.csproj, with net9.0 and net10.0 replaced by net11.0 as the runner does. The Dockerfile
 // builds each one (bin/build-shapes.sh), so that the fast path can reuse its compiler arguments.
 //
 // The grouping here is close to ProjectShape.Key in the runner. If the two ever disagree, the worst
@@ -81,7 +81,7 @@ for (var i = 0; i < ordered.Length; i++)
 {
     var directory = Path.Combine(outDirectory, i.ToString("00"));
     Directory.CreateDirectory(directory);
-    File.WriteAllText(Path.Combine(directory, "ExercismShape.csproj"), ordered[i].Text.Replace("net9.0", "net10.0"), new UTF8Encoding(false));
+    File.WriteAllText(Path.Combine(directory, "ExercismShape.csproj"), ordered[i].Text.Replace("net9.0", "net11.0").Replace("net10.0", "net11.0"), new UTF8Encoding(false));
     Console.WriteLine($"{i} {ordered[i].Exercises.Count} {string.Join(", ", ordered[i].Exercises.Order(StringComparer.Ordinal).Take(3))}");
 }
 
@@ -91,7 +91,7 @@ return 0;
 // affect compiling.
 string Key(string text)
 {
-    var root = XElement.Parse(text.Replace("net9.0", "net10.0").TrimStart('﻿'));
+    var root = XElement.Parse(text.Replace("net9.0", "net11.0").Replace("net10.0", "net11.0").TrimStart('﻿'));
     var properties = new SortedDictionary<string, string>(StringComparer.Ordinal);
     var items = new List<string>();
     foreach (var group in root.Elements())
