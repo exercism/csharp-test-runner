@@ -19,7 +19,7 @@ RUN dotnet new console && \
     dotnet add package Superpower --version 3.1.0 && \
     dotnet add package xunit.v3 --version 1.1.0 && \
     dotnet add package xunit.v3 --version 3.2.2 && \
-    dotnet add package xunit.v3.mtp-off --version 4.0.3 && \
+    dotnet add package xunit.v3 --version 4.0.3 && \
     dotnet add package xunit.runner.visualstudio --version 3.0.1 && \
     dotnet add package xunit.runner.visualstudio --version 3.1.5 && \
     dotnet add package xunit.runner.visualstudio --version 4.0.1 && \
