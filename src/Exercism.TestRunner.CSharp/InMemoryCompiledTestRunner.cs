@@ -75,27 +75,29 @@ internal sealed partial class InMemoryCompiledTestRunner(Options options, Syntax
     /// <returns>The test run, or null if the caller should use the MSBuild path instead.</returns>
     public TestRun? Run()
     {
+        if (IsDisabled)
+        {
+            return null;
+        }
+
+        var shapeDirectory = FindShapeDirectory();
+        if (shapeDirectory is null)
+        {
+            Console.WriteLine("Fast path not used: unknown project shape");
+            return null;
+        }
+
+        var sourceFiles = CollectSourceFiles();
+        if (sourceFiles is null)
+        {
+            Console.WriteLine("Fast path not used: unusual files in the solution folder");
+            return null;
+        }
+
+        using var peStream = new MemoryStream();
+        using var pdbStream = new MemoryStream();
         try
         {
-            if (IsDisabled)
-            {
-                return null;
-            }
-
-            var shapeDirectory = FindShapeDirectory();
-            if (shapeDirectory is null)
-            {
-                Console.WriteLine("Fast path not used: unknown project shape");
-                return null;
-            }
-
-            var sourceFiles = CollectSourceFiles();
-            if (sourceFiles is null)
-            {
-                Console.WriteLine("Fast path not used: unusual files in the solution folder");
-                return null;
-            }
-
             var compilation = CreateCompilation(shapeDirectory, sourceFiles);
             if (compilation is null)
             {
@@ -107,8 +109,7 @@ internal sealed partial class InMemoryCompiledTestRunner(Options options, Syntax
             if (errors.Length > 0)
                 return CompileErrorTestRun(errors);
 
-            var runDirectory = PrepareRunDirectory(shapeDirectory);
-            var emitResult = Emit(compilation, runDirectory);
+            var emitResult = Emit(compilation, peStream, pdbStream);
             if (!emitResult.Success)
             {
                 var emitErrors = emitResult.Diagnostics.Where(IsError).ToArray();
@@ -118,9 +119,6 @@ internal sealed partial class InMemoryCompiledTestRunner(Options options, Syntax
                 Console.WriteLine("Fast path not used: emit failed without errors");
                 return null;
             }
-
-            Console.WriteLine("Fast path used: tests run");
-            return RunTests(runDirectory);
         }
         catch (Exception exception)
         {
@@ -129,6 +127,13 @@ internal sealed partial class InMemoryCompiledTestRunner(Options options, Syntax
             Console.WriteLine($"Fast path not used: {exception}");
             return null;
         }
+
+        var runDirectory = PrepareRunDirectory(shapeDirectory);
+        File.WriteAllBytes(Path.Combine(runDirectory, $"{ProjectName}.dll"), peStream.ToArray());
+        File.WriteAllBytes(Path.Combine(runDirectory, $"{ProjectName}.pdb"), pdbStream.ToArray());
+
+        Console.WriteLine("Fast path used: tests run");
+        return RunTests(runDirectory);
     }
 
     private string? FindShapeDirectory()
@@ -355,10 +360,8 @@ internal sealed partial class InMemoryCompiledTestRunner(Options options, Syntax
         return runDirectory;
     }
 
-    private EmitResult Emit(CSharpCompilation compilation, string runDirectory)
+    private EmitResult Emit(CSharpCompilation compilation, Stream peStream, Stream pdbStream)
     {
-        using var peStream = File.Create(Path.Combine(runDirectory, $"{ProjectName}.dll"));
-        using var pdbStream = File.Create(Path.Combine(runDirectory, $"{ProjectName}.pdb"));
         var emitOptions = new EmitOptions(
             debugInformationFormat: DebugInformationFormat.PortablePdb,
             pdbFilePath: Path.Combine(SolutionDirectory, IntermediateSubdirectory, $"{ProjectName}.pdb"));
