@@ -31,6 +31,8 @@ The runner builds the project and then runs the xUnit v3 test executable directl
 1. **The fast path** compiles the solution with Roslyn inside the runner's own process. It skips `dotnet restore` and MSBuild, which take most of the time in a normal run.
 1. **MSBuild** restores and builds the project with `dotnet build`.
 
+The Docker image holds the runner as one native program (NativeAOT), compiled together with Roslyn. A native program starts in a few milliseconds and has nothing to prepare before it compiles, so compiling a small solution takes about 0.1s. Only the runner is native. Each solution's tests run on the normal .NET runtime.
+
 The runner uses MSBuild whenever the fast path can't handle the solution. To turn the fast path off, for example to compare its results with MSBuild's, set the environment variable `EXERCISM_FAST_PATH=off`.
 
 ### Project shapes
@@ -45,6 +47,7 @@ The runner prints `Fast path not used: <reason>` and uses MSBuild if any of thes
 
 - No shape matches the project file. This happens if the project file has anything other than plain properties, `Using` items and `PackageReference` items, or if it has a combination of settings with no template.
 - The solution folder has a `bin` or `obj` folder, another project file, a `Directory.Build.*` or `Directory.Packages.props` file, `global.json`, `nuget.config`, `AssemblyInfo.cs`, a `.resx` or `.globalconfig` file, or an `.editorconfig` that changes diagnostics.
+- The fast path throws an exception. The native compiler leaves out code that it can't see being used, so the runner treats any exception as a reason to use MSBuild.
 - A source file is not valid UTF-8, or uses something that needs a source generator or analyzer (such as `[GeneratedRegex]`), or has a `[Fact]` or `[Theory]` outside the test file.
 
 ### Adding a new shape
