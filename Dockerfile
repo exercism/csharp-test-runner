@@ -1,9 +1,13 @@
 FROM --platform=$BUILDPLATFORM mcr.microsoft.com/dotnet/sdk:10.0.401-alpine3.23 AS build
 ARG TARGETARCH
 
+# The runner is compiled to native code (see the .csproj), and the native compiler needs a C toolchain to link it
+RUN apk add --no-cache clang build-base zlib-dev
+
 WORKDIR /tmp
 
-# Pre-install packages for offline usage
+# Pre-install packages for offline usage. The last line downloads the ReadyToRun compiler and
+# the runtime pack that it needs, which bin/build-shapes.sh uses to precompile each shape's dependencies.
 RUN dotnet new console && \
     dotnet add package Exercism.Tests --version 0.1.0-beta1 && \
     dotnet add package Exercism.Tests.xunit.v3 --version 0.1.0-beta1 && \
@@ -21,7 +25,8 @@ RUN dotnet new console && \
     dotnet add package xunit.runner.visualstudio --version 3.0.1 && \
     dotnet add package xunit.runner.visualstudio --version 3.1.5 && \
     dotnet add package BenchmarkDotNet --version 0.14.0 && \
-    dotnet add package Microsoft.Extensions.TimeProvider.Testing --version 9.2.0
+    dotnet add package Microsoft.Extensions.TimeProvider.Testing --version 9.2.0 && \
+    dotnet restore -a $TARGETARCH -p:PublishReadyToRun=true
 
 WORKDIR /app
 
@@ -37,10 +42,12 @@ RUN dotnet publish -a $TARGETARCH --output /opt/test-runner --no-restore
 # Restore from the global packages folder uses the extracted files, so the .nupkg
 # archives and foreign-platform Capstone natives (a BenchmarkDotNet disassembly
 # dependency) are redundant. The build-only crossgen2 tool moves out of the cache,
-# so that only the shape build below sees it.
+# so that only the shape build below sees it. The native compiler's packages are only
+# needed for the publish above.
 RUN find /root/.nuget/packages -type f \( -name '*.nupkg' -o -name '*.snupkg' \) -delete && \
     find /root/.nuget/packages/gee.external.capstone -type d \( -name 'win-*' -o -name 'osx-*' -o -name 'linux-x86' -o -name 'linux-arm' \) -prune -exec rm -rf {} + && \
-    mkdir /crossgen2 && mv /root/.nuget/packages/microsoft.netcore.app.crossgen2.* /crossgen2/
+    mkdir /crossgen2 && mv /root/.nuget/packages/microsoft.netcore.app.crossgen2.* /crossgen2/ && \
+    rm -rf /root/.nuget/packages/*ilcompiler* /root/.nuget/packages/microsoft.netcore.app.runtime.nativeaot.*
 
 # Build runtime image
 FROM --platform=$BUILDPLATFORM mcr.microsoft.com/dotnet/sdk:10.0.401-alpine3.23 AS runtime

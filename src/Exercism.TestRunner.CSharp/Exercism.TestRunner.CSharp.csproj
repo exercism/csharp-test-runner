@@ -3,24 +3,21 @@
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
     <OutputType>Exe</OutputType>
-    <PublishReadyToRun>true</PublishReadyToRun>
-    <!-- When the Dockerfile publishes the runner for a runtime, precompile the runner, Roslyn and the .NET
-         libraries together into one ReadyToRun image. If each assembly is precompiled on its own, generic code
-         that crosses assemblies (such as ImmutableArray<T> or Dictionary<TKey, TValue> over Roslyn's types)
-         is left out, and every run spends about 0.4s compiling over 4,000 such methods with the JIT.
-         Compiling them together needs the runner to carry its own copy of the .NET runtime. -->
-    <SelfContained Condition="'$(RuntimeIdentifier)' != ''">true</SelfContained>
-    <PublishReadyToRunComposite Condition="'$(RuntimeIdentifier)' != ''">true</PublishReadyToRunComposite>
+    <!-- When the Dockerfile publishes the runner, compile it, Roslyn and the parts of .NET they use into one
+         native program (NativeAOT). A native program has no .NET runtime to start and no code or types to
+         prepare at run time, which took most of the time of compiling a small solution. Only the runner
+         itself is native. Each solution's tests still run on the normal .NET runtime. -->
+    <PublishAot>true</PublishAot>
+    <OptimizationPreference>Speed</OptimizationPreference>
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+    <!-- Without this, the publish also writes an 80 MB file of debug symbols, which would go into the image. -->
+    <DebugType>none</DebugType>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
   </PropertyGroup>
 
   <ItemGroup>
-    <RuntimeHostConfigurationOption Include="System.Globalization.Invariant" Value="true" />
-  </ItemGroup>
-
-  <ItemGroup>
-    <PackageReference Include="CommandLineParser" Version="2.9.1" />
     <PackageReference Include="Humanizer.Core" Version="3.0.10" />
     <PackageReference Include="Microsoft.CodeAnalysis.CSharp" Version="5.12.0" />
   </ItemGroup>
