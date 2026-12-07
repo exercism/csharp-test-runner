@@ -75,50 +75,60 @@ internal sealed partial class InMemoryCompiledTestRunner(Options options, Syntax
     /// <returns>The test run, or null if the caller should use the MSBuild path instead.</returns>
     public TestRun? Run()
     {
-        if (IsDisabled)
+        try
         {
+            if (IsDisabled)
+            {
+                return null;
+            }
+
+            var shapeDirectory = FindShapeDirectory();
+            if (shapeDirectory is null)
+            {
+                Console.WriteLine("Fast path not used: unknown project shape");
+                return null;
+            }
+
+            var sourceFiles = CollectSourceFiles();
+            if (sourceFiles is null)
+            {
+                Console.WriteLine("Fast path not used: unusual files in the solution folder");
+                return null;
+            }
+
+            var compilation = CreateCompilation(shapeDirectory, sourceFiles);
+            if (compilation is null)
+            {
+                Console.WriteLine("Fast path not used: could not prepare the compilation");
+                return null;
+            }
+
+            var errors = CompileErrors(compilation);
+            if (errors.Length > 0)
+                return CompileErrorTestRun(errors);
+
+            var runDirectory = PrepareRunDirectory(shapeDirectory);
+            var emitResult = Emit(compilation, runDirectory);
+            if (!emitResult.Success)
+            {
+                var emitErrors = emitResult.Diagnostics.Where(IsError).ToArray();
+                if (emitErrors.Length > 0)
+                    return CompileErrorTestRun(emitErrors);
+
+                Console.WriteLine("Fast path not used: emit failed without errors");
+                return null;
+            }
+
+            Console.WriteLine("Fast path used: tests run");
+            return RunTests(runDirectory);
+        }
+        catch (Exception exception)
+        {
+            // The runner is compiled to native code, which leaves out code that it can't see being used. If Roslyn
+            // ever needs such code, it will throw, and MSBuild will run the solution.
+            Console.WriteLine($"Fast path not used: {exception}");
             return null;
         }
-
-        var shapeDirectory = FindShapeDirectory();
-        if (shapeDirectory is null)
-        {
-            Console.WriteLine("Fast path not used: unknown project shape");
-            return null;
-        }
-
-        var sourceFiles = CollectSourceFiles();
-        if (sourceFiles is null)
-        {
-            Console.WriteLine("Fast path not used: unusual files in the solution folder");
-            return null;
-        }
-
-        var compilation = CreateCompilation(shapeDirectory, sourceFiles);
-        if (compilation is null)
-        {
-            Console.WriteLine("Fast path not used: could not prepare the compilation");
-            return null;
-        }
-
-        var errors = CompileErrors(compilation);
-        if (errors.Length > 0)
-            return CompileErrorTestRun(errors);
-
-        var runDirectory = PrepareRunDirectory(shapeDirectory);
-        var emitResult = Emit(compilation, runDirectory);
-        if (!emitResult.Success)
-        {
-            var emitErrors = emitResult.Diagnostics.Where(IsError).ToArray();
-            if (emitErrors.Length > 0)
-                return CompileErrorTestRun(emitErrors);
-
-            Console.WriteLine("Fast path not used: emit failed without errors");
-            return null;
-        }
-
-        Console.WriteLine("Fast path used: tests run");
-        return RunTests(runDirectory);
     }
 
     private string? FindShapeDirectory()
