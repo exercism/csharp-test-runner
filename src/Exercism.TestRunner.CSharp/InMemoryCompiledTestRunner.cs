@@ -261,6 +261,9 @@ internal sealed partial class InMemoryCompiledTestRunner(Options options, Syntax
 
             var text = File.ReadAllText(sourceFile.Path)
                 .Replace($"namespace {Token}", $"namespace {RootNamespace}")
+                // xUnit's generated entry point calls SelfRegisteredExtensions by its full name, for example
+                // global::ExercismShape.SelfRegisteredExtensions, which lives in the root namespace.
+                .Replace($"global::{Token}.", $"global::{RootNamespace}.")
                 .Replace(Token, ProjectName);
             var path = sourceFile.Path.StartsWith(shapeDirectory + "/", StringComparison.Ordinal)
                 ? Path.Combine(SolutionDirectory, Path.GetRelativePath(shapeDirectory, sourceFile.Path)).Replace(Token, ProjectName)
