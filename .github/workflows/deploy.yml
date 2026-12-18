@@ -8,11 +8,12 @@ on:
 
 permissions:
   contents: write
+  id-token: write
 
 jobs:
   build-and-push-image:
     if: github.repository_owner == 'exercism' # Stops this job from running on forks.
-    uses: exercism/github-actions/.github/workflows/docker-build-push-image.yml@main
+    uses: exercism/github-actions/.github/workflows/docker-build-push-image.yml@ecr-oidc-role
     secrets:
       AWS_ACCOUNT_ID: ${{secrets.AWS_ACCOUNT_ID}}
       AWS_REGION: ${{secrets.AWS_REGION}}
