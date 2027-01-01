@@ -1,4 +1,4 @@
-FROM --platform=$BUILDPLATFORM mcr.microsoft.com/dotnet/sdk:11.0.100-alpine3.24 AS build
+FROM --platform=$BUILDPLATFORM mcr.microsoft.com/dotnet/sdk:11.0.101-alpine3.24 AS build
 ARG TARGETARCH
 
 # The runner is compiled to native code (see the .csproj), and the native compiler needs a C toolchain to link it
@@ -53,7 +53,7 @@ RUN find /root/.nuget/packages -type f \( -name '*.nupkg' -o -name '*.snupkg' \)
     rm -rf /root/.nuget/packages/*ilcompiler* /root/.nuget/packages/microsoft.netcore.app.runtime.nativeaot.*
 
 # Build runtime image
-FROM --platform=$BUILDPLATFORM mcr.microsoft.com/dotnet/sdk:11.0.100-alpine3.24 AS runtime
+FROM --platform=$BUILDPLATFORM mcr.microsoft.com/dotnet/sdk:11.0.101-alpine3.24 AS runtime
 
 ENV DOTNET_SYSTEM_GLOBALIZATION_INVARIANT=false
 ENV DOTNET_ROLL_FORWARD=Major
